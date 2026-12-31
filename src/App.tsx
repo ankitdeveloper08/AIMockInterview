@@ -5,6 +5,7 @@ import { FeedbackView } from './components/FeedbackView';
 import { HistoryView } from './components/HistoryView';
 import { LiveInterviewView } from './components/LiveInterviewView';
 import { Navbar } from './components/Navbar';
+import { SignInView } from './components/SignInView';
 import { SetupView } from './components/SetupView';
 import { DEFAULT_TOPICS_BY_ROLE, FALLBACK_VOICES } from './lib/constants';
 import { auth, getAuthIdToken, googleProvider, testConnection } from './lib/firebase';
@@ -164,6 +165,7 @@ function AkAiMockInterviewApp() {
 
   const handleSignOut = useCallback(async () => {
     setSessionActive(false);
+    setNotice(null);
     await signOut(auth);
     setActiveView('setup');
   }, []);
@@ -340,100 +342,117 @@ function AkAiMockInterviewApp() {
         }}
       />
 
-      <Navbar
-        activeView={activeView}
-        hasActiveSession={sessionActive}
-        hasFeedbackReport={Boolean(feedbackReport || feedbackLoading)}
-        theme={theme}
-        user={user}
-        authLoading={authLoading}
-        onNavigate={(view) => {
-          setNotice(null);
-          setActiveView(view);
-        }}
-        onToggleTheme={handleToggleTheme}
-        onSignIn={() => void handleSignIn()}
-        onSignOut={() => void handleSignOut()}
-      />
-
-      {notice && (
-        <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
-          <div className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-sm text-indigo-800 dark:text-indigo-200">
-            <span>{notice}</span>
-            <button
-              type="button"
-              onClick={() => setNotice(null)}
-              className="text-xs font-medium underline cursor-pointer shrink-0"
-            >
-              Dismiss
-            </button>
-          </div>
-        </div>
-      )}
-
-      <main className="relative z-10 flex-1">
-        {activeView === 'setup' && (
-          <SetupView
-            config={config}
-            voices={voices}
-            user={user}
-            onChangeConfig={handleChangeConfig}
-            onStartInterview={() => void handleStartInterview()}
-            onRequestSignIn={() => void handleSignIn()}
+      {authLoading ? (
+        <main className="relative z-10 flex min-h-screen items-center justify-center">
+          <div
+            role="status"
+            aria-label="Checking sign-in status"
+            className="h-9 w-9 animate-spin rounded-full border-2 border-indigo-500/30 border-t-indigo-500"
           />
-        )}
-
-        {activeView === 'live' && sessionActive && (
-          <LiveInterviewView
-            config={config}
-            voices={voices}
-            onFinishInterview={handleFinishInterview}
-            onChangeVoice={(voiceName) =>
-              handleChangeConfig({ ...config, voiceName })
-            }
-            onExitWithoutSave={() => {
-              setSessionActive(false);
-              setActiveView('setup');
+        </main>
+      ) : !user ? (
+        <SignInView
+          theme={theme}
+          error={notice}
+          onToggleTheme={handleToggleTheme}
+          onSignIn={() => void handleSignIn()}
+        />
+      ) : (
+        <>
+          <Navbar
+            activeView={activeView}
+            hasActiveSession={sessionActive}
+            hasFeedbackReport={Boolean(feedbackReport || feedbackLoading)}
+            theme={theme}
+            user={user}
+            authLoading={authLoading}
+            onNavigate={(view) => {
+              setNotice(null);
+              setActiveView(view);
             }}
-          />
-        )}
-
-        {activeView === 'feedback' && (
-          <FeedbackView
-            report={feedbackReport}
-            meta={feedbackMeta}
-            loading={feedbackLoading}
-            error={feedbackError}
-            onStartNew={() => setActiveView('setup')}
-            onViewHistory={() => setActiveView('history')}
-            onRetryGenerate={
-              lastFinishedPayload
-                ? () => void runFeedbackGeneration(lastFinishedPayload)
-                : undefined
-            }
-          />
-        )}
-
-        {activeView === 'history' && (
-          <HistoryView
-            user={user}
-            records={historyRecords}
-            loading={historyLoading}
+            onToggleTheme={handleToggleTheme}
             onSignIn={() => void handleSignIn()}
-            onStartNew={() => setActiveView('setup')}
-            onOpenReport={handleOpenSavedReport}
-            onDeleteRecord={handleDeleteHistory}
+            onSignOut={() => void handleSignOut()}
           />
-        )}
-      </main>
 
-      {activeView !== 'live' && (
-        <footer className="relative z-10 border-t border-slate-200/70 dark:border-slate-800/70 mt-12">
-          <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-            <span>AV_AI_Mock_Interivew — Real-time AI mock interview studio</span>
-            <span>All transcripts and scores are private to your account</span>
-          </div>
-        </footer>
+          {notice && (
+            <div className="relative z-20 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4">
+              <div className="flex items-center justify-between gap-4 px-4 py-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/25 text-sm text-indigo-800 dark:text-indigo-200">
+                <span>{notice}</span>
+                <button
+                  type="button"
+                  onClick={() => setNotice(null)}
+                  className="text-xs font-medium underline cursor-pointer shrink-0"
+                >
+                  Dismiss
+                </button>
+              </div>
+            </div>
+          )}
+
+          <main className="relative z-10 flex-1">
+            {activeView === 'setup' && (
+              <SetupView
+                config={config}
+                voices={voices}
+                user={user}
+                onChangeConfig={handleChangeConfig}
+                onStartInterview={() => void handleStartInterview()}
+                onRequestSignIn={() => void handleSignIn()}
+              />
+            )}
+
+            {activeView === 'live' && sessionActive && (
+              <LiveInterviewView
+                config={config}
+                voices={voices}
+                onFinishInterview={handleFinishInterview}
+                onChangeVoice={(voiceName) => handleChangeConfig({ ...config, voiceName })}
+                onExitWithoutSave={() => {
+                  setSessionActive(false);
+                  setActiveView('setup');
+                }}
+              />
+            )}
+
+            {activeView === 'feedback' && (
+              <FeedbackView
+                report={feedbackReport}
+                meta={feedbackMeta}
+                loading={feedbackLoading}
+                error={feedbackError}
+                onStartNew={() => setActiveView('setup')}
+                onViewHistory={() => setActiveView('history')}
+                onRetryGenerate={
+                  lastFinishedPayload
+                    ? () => void runFeedbackGeneration(lastFinishedPayload)
+                    : undefined
+                }
+              />
+            )}
+
+            {activeView === 'history' && (
+              <HistoryView
+                user={user}
+                records={historyRecords}
+                loading={historyLoading}
+                onSignIn={() => void handleSignIn()}
+                onStartNew={() => setActiveView('setup')}
+                onOpenReport={handleOpenSavedReport}
+                onDeleteRecord={handleDeleteHistory}
+              />
+            )}
+          </main>
+
+          {activeView !== 'live' && (
+            <footer className="relative z-10 border-t border-slate-200/70 dark:border-slate-800/70 mt-12">
+              <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
+                <span>AV_AI_Mock_Interivew — Real-time AI mock interview studio</span>
+                <span>All transcripts and scores are private to your account</span>
+              </div>
+            </footer>
+          )}
+        </>
       )}
     </div>
   );
