@@ -3,11 +3,12 @@ import { onAuthStateChanged, signInWithPopup, signOut, type User } from 'firebas
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FeedbackView } from './components/FeedbackView';
 import { HistoryView } from './components/HistoryView';
+import { JobPositionView } from './components/JobPositionView';
 import { LiveInterviewView } from './components/LiveInterviewView';
 import { Navbar } from './components/Navbar';
 import { SignInView } from './components/SignInView';
 import { SetupView } from './components/SetupView';
-import { DEFAULT_TOPICS_BY_ROLE, FALLBACK_VOICES } from './lib/constants';
+import { DEFAULT_TOPICS_BY_ROLE, FALLBACK_VOICES, JOB_POSITION_TOPICS } from './lib/constants';
 import { auth, getAuthIdToken, googleProvider, testConnection } from './lib/firebase';
 import {
   deleteInterviewRecord,
@@ -49,6 +50,7 @@ function AkAiMockInterviewApp() {
   });
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
+  const [positionSelected, setPositionSelected] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
   const [voices, setVoices] = useState<VoiceOption[]>(FALLBACK_VOICES);
   const [config, setConfig] = useState<InterviewConfig>(INITIAL_CONFIG);
@@ -142,6 +144,7 @@ function AkAiMockInterviewApp() {
         await refreshHistory(currentUser.uid);
       } else {
         setHistoryRecords([]);
+        setPositionSelected(false);
       }
     });
     return () => unsub();
@@ -166,7 +169,20 @@ function AkAiMockInterviewApp() {
   const handleSignOut = useCallback(async () => {
     setSessionActive(false);
     setNotice(null);
+    setPositionSelected(false);
     await signOut(auth);
+    setActiveView('setup');
+  }, []);
+
+  const handleSelectPosition = useCallback((position: string) => {
+    const role = position === 'Software Engineer' ? 'Software Engineer' : 'Custom role';
+    setConfig((prev) => ({
+      ...prev,
+      role,
+      customRole: role === 'Custom role' ? position : '',
+      topics: JOB_POSITION_TOPICS[position] || DEFAULT_TOPICS_BY_ROLE[role],
+    }));
+    setPositionSelected(true);
     setActiveView('setup');
   }, []);
 
@@ -391,6 +407,10 @@ function AkAiMockInterviewApp() {
           )}
 
           <main className="relative z-10 flex-1">
+            {activeView === 'setup' && !positionSelected ? (
+              <JobPositionView onStartInterview={handleSelectPosition} />
+            ) : (
+              <>
             {activeView === 'setup' && (
               <SetupView
                 config={config}
@@ -399,6 +419,7 @@ function AkAiMockInterviewApp() {
                 onChangeConfig={handleChangeConfig}
                 onStartInterview={() => void handleStartInterview()}
                 onRequestSignIn={() => void handleSignIn()}
+                onChangePosition={() => setPositionSelected(false)}
               />
             )}
 
@@ -441,6 +462,8 @@ function AkAiMockInterviewApp() {
                 onOpenReport={handleOpenSavedReport}
                 onDeleteRecord={handleDeleteHistory}
               />
+            )}
+              </>
             )}
           </main>
 

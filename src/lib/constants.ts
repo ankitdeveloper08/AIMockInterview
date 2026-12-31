@@ -19,6 +19,63 @@ export const INTERVIEW_ROLES: InterviewRole[] = [
   'Custom role',
 ];
 
+export const JOB_POSITION_TOPICS: Record<string, string[]> = {
+  'Product Manager': [
+    'Product strategy',
+    'Roadmapping and prioritization',
+    'User research',
+    'Product analytics',
+    'Metrics and experimentation',
+    'Stakeholder management',
+    'Go-to-market planning',
+    'Product sense',
+    'Trade-off decisions',
+  ],
+  'Software Engineer': [
+    'OOPs',
+    'Design patterns',
+    'SOLID principles',
+    'Microservices',
+    'Layered architecture',
+    'Async and await',
+    'Multithreading',
+    'SQL Server',
+    'Web API',
+  ],
+  'Data Analyst': [
+    'SQL and data modeling',
+    'Data cleaning',
+    'Statistical analysis',
+    'Data visualization',
+    'Dashboard design',
+    'Business metrics',
+    'Experiment analysis',
+    'Communicating insights',
+  ],
+  'UX Designer': [
+    'User research',
+    'Interaction design',
+    'Information architecture',
+    'Prototyping',
+    'Usability testing',
+    'Accessibility',
+    'Design systems',
+    'Presenting design decisions',
+  ],
+  'Marketing Manager': [
+    'Marketing strategy',
+    'Audience segmentation',
+    'Campaign planning',
+    'Brand positioning',
+    'Marketing analytics',
+    'Budget allocation',
+    'Go-to-market planning',
+    'Cross-functional leadership',
+  ],
+};
+
+export const JOB_POSITION_TITLES = Object.keys(JOB_POSITION_TOPICS);
+
 export const EXPERIENCE_LEVELS: ExperienceLevel[] = [
   'Fresher',
   '1–2 years',
@@ -40,6 +97,7 @@ export const DIFFICULTY_LEVELS: DifficultyLevel[] = ['Easy', 'Medium', 'Hard'];
 export const DURATION_OPTIONS: DurationMinutes[] = [5, 15, 30, 60];
 
 export const ALL_INTERVIEW_TOPICS: string[] = [
+  ...new Set(Object.values(JOB_POSITION_TOPICS).flat()),
   'C#',
   'OOPs',
   'Inheritance and polymorphism',

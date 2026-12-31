@@ -18,6 +18,7 @@ import {
   EXPERIENCE_LEVELS,
   INTERVIEW_ROLES,
   INTERVIEW_TYPES,
+  JOB_POSITION_TOPICS,
 } from '../lib/constants';
 import { getAuthIdToken } from '../lib/firebase';
 import type {
@@ -35,6 +36,7 @@ interface SetupViewProps {
   onChangeConfig: (next: InterviewConfig) => void;
   onStartInterview: () => void;
   onRequestSignIn: () => void;
+  onChangePosition: () => void;
 }
 
 export function SetupView({
@@ -44,6 +46,7 @@ export function SetupView({
   onChangeConfig,
   onStartInterview,
   onRequestSignIn,
+  onChangePosition,
 }: SetupViewProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [dragging, setDragging] = useState(false);
@@ -55,6 +58,10 @@ export function SetupView({
     config.role === 'Custom role'
       ? config.customRole.trim() || 'Custom Role'
       : config.role;
+  const positionTopics =
+    effectiveRole === 'Software Engineer' ? undefined : JOB_POSITION_TOPICS[effectiveRole];
+  const availableTopics = positionTopics || ALL_INTERVIEW_TOPICS;
+  const visibleTopics = showAllTopics ? availableTopics : availableTopics.slice(0, 18);
 
   const selectedVoice = voices.find((v) => v.id === config.voiceName) || voices[0];
 
@@ -137,8 +144,6 @@ export function SetupView({
     if (file) void uploadResumeFile(file);
   };
 
-  const visibleTopics = showAllTopics ? ALL_INTERVIEW_TOPICS : ALL_INTERVIEW_TOPICS.slice(0, 18);
-
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 lg:py-12 space-y-10">
       {/* Hero Split Section */}
@@ -149,10 +154,10 @@ export function SetupView({
               className="text-4xl sm:text-5xl lg:text-[3.35rem] font-bold tracking-tight leading-[1.08] text-slate-900 dark:text-white"
               style={{ textWrap: 'balance' }}
             >
-              Practice real engineering interviews out loud.
+              Practice your {effectiveRole} interview out loud.
             </h1>
             <p className="text-base sm:text-lg text-slate-600 dark:text-slate-400 max-w-xl leading-relaxed">
-              Have a natural, real-time voice conversation with an adaptive senior interviewer. Upload your resume for tailored questions, interrupt naturally, and receive a detailed performance report after every session.
+              Have a natural, real-time voice conversation with an adaptive interviewer for your target role. Upload your resume for tailored questions, interrupt naturally, and receive a detailed performance report after every session.
             </p>
           </div>
 
@@ -208,27 +213,40 @@ export function SetupView({
               </span>
             </div>
 
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
-              {INTERVIEW_ROLES.map((role) => {
-                const active = config.role === role;
-                return (
-                  <button
-                    key={role}
-                    type="button"
-                    onClick={() => handleSelectRole(role)}
-                    className={`px-3.5 py-3 rounded-xl text-left text-sm font-medium transition-all cursor-pointer border ${
-                      active
-                        ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20'
-                        : 'bg-white/60 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60'
-                    }`}
-                  >
-                    <span className="block truncate">{role}</span>
-                  </button>
-                );
-              })}
-            </div>
+            {positionTopics ? (
+              <div className="flex items-center justify-between gap-4 rounded-xl border border-sky-400/50 bg-sky-500/10 px-4 py-3">
+                <span className="text-sm font-semibold text-slate-900 dark:text-white">{effectiveRole}</span>
+                <button
+                  type="button"
+                  onClick={onChangePosition}
+                  className="text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  Change position
+                </button>
+              </div>
+            ) : (
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2.5">
+                {INTERVIEW_ROLES.map((role) => {
+                  const active = config.role === role;
+                  return (
+                    <button
+                      key={role}
+                      type="button"
+                      onClick={() => handleSelectRole(role)}
+                      className={`px-3.5 py-3 rounded-xl text-left text-sm font-medium transition-all cursor-pointer border ${
+                        active
+                          ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm shadow-indigo-500/20'
+                          : 'bg-white/60 dark:bg-slate-900/50 text-slate-700 dark:text-slate-300 border-slate-200 dark:border-slate-800 hover:border-indigo-400 dark:hover:border-indigo-500/60'
+                      }`}
+                    >
+                      <span className="block truncate">{role}</span>
+                    </button>
+                  );
+                })}
+              </div>
+            )}
 
-            {config.role === 'Custom role' && (
+            {config.role === 'Custom role' && !positionTopics && (
               <div className="pt-1">
                 <label className="block text-xs font-medium text-slate-600 dark:text-slate-400 mb-1.5">
                   Custom role title
@@ -362,7 +380,7 @@ export function SetupView({
               <div className="flex items-center gap-3 text-xs font-medium">
                 <button
                   type="button"
-                  onClick={() => onChangeConfig({ ...config, topics: [...ALL_INTERVIEW_TOPICS] })}
+                  onClick={() => onChangeConfig({ ...config, topics: [...availableTopics] })}
                   className="text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
                 >
                   Select all
@@ -398,15 +416,17 @@ export function SetupView({
               })}
             </div>
 
-            <button
-              type="button"
-              onClick={() => setShowAllTopics((s) => !s)}
-              className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
-            >
-              {showAllTopics
-                ? 'Show fewer topics'
-                : `Show all ${ALL_INTERVIEW_TOPICS.length} topics`}
-            </button>
+            {availableTopics.length > 18 && (
+              <button
+                type="button"
+                onClick={() => setShowAllTopics((s) => !s)}
+                className="text-xs font-medium text-indigo-600 dark:text-indigo-400 hover:underline cursor-pointer"
+              >
+                {showAllTopics
+                  ? 'Show fewer topics'
+                  : `Show all ${availableTopics.length} topics`}
+              </button>
+            )}
           </div>
         </div>
 
