@@ -137,10 +137,10 @@ app.get('/api/voices', async (_req, res) => {
 
     if (mapped.length > 0) {
       // Ensure well-known voices stay near the top
-      const preferredOrder = ['Zephyr', 'Kore', 'Charon', 'Puck', 'Aoede', 'Orus'];
+      const preferredOrder = ['zephyr', 'kore', 'charon', 'puck', 'aoede', 'orus'];
       mapped.sort((a, b) => {
-        const aiIdx = preferredOrder.indexOf(a.id);
-        const biIdx = preferredOrder.indexOf(b.id);
+        const aiIdx = preferredOrder.indexOf(a.id.toLowerCase());
+        const biIdx = preferredOrder.indexOf(b.id.toLowerCase());
         if (aiIdx !== -1 && biIdx !== -1) return aiIdx - biIdx;
         if (aiIdx !== -1) return -1;
         if (biIdx !== -1) return 1;
@@ -463,6 +463,11 @@ wss.on('connection', (clientWs: WebSocket) => {
       clientWs.close(4401, 'Auth timeout');
     }
   }, 10000);
+  let pingInterval: NodeJS.Timeout | null = setInterval(() => {
+    if (clientWs.readyState === clientWs.OPEN) {
+      clientWs.ping();
+    }
+  }, 25000);
 
   const cleanup = () => {
     if (closing) return;
@@ -470,6 +475,10 @@ wss.on('connection', (clientWs: WebSocket) => {
     if (authTimeout) {
       clearTimeout(authTimeout);
       authTimeout = null;
+    }
+    if (pingInterval) {
+      clearInterval(pingInterval);
+      pingInterval = null;
     }
     if (liveSession) {
       try {
@@ -707,6 +716,19 @@ async function startServer() {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
+
+  server.on('error', (err) => {
+    console.error('Server listen error:', err);
+    process.exit(1);
+  });
+
+  const shutdown = () => {
+    wss.close();
+    server.close(() => process.exit(0));
+    setTimeout(() => process.exit(0), 2000).unref();
+  };
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 
   server.listen(PORT, '0.0.0.0', () => {
     console.log(`Cadence server listening on http://localhost:${PORT}`);

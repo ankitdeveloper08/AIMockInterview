@@ -70,6 +70,7 @@ export function useLiveInterview(config: InterviewConfig): UseLiveInterviewRetur
   const activeInterviewerBufRef = useRef('');
   const lastCandidateVoiceAtRef = useRef(0);
   const activeVoiceRef = useRef(config.voiceName);
+  const lastServerErrorRef = useRef<string | null>(null);
 
   useEffect(() => {
     configRef.current = config;
@@ -156,6 +157,7 @@ export function useLiveInterview(config: InterviewConfig): UseLiveInterviewRetur
   const startSession = useCallback(
     async (overrideVoice?: string, isReconnect = false) => {
       endedManuallyRef.current = false;
+      lastServerErrorRef.current = null;
       setErrorMessage(null);
       setMicPermissionError(null);
       setConnectionStatus(isReconnect ? 'reconnecting' : 'connecting');
@@ -278,6 +280,7 @@ export function useLiveInterview(config: InterviewConfig): UseLiveInterviewRetur
 
         if (msg.type === 'ready') {
           reconnectAttemptsRef.current = 0;
+          setErrorMessage(null);
           setConnectionStatus('connected');
           setOrbState('thinking');
         } else if (msg.type === 'audio' && typeof msg.data === 'string') {
@@ -312,11 +315,10 @@ export function useLiveInterview(config: InterviewConfig): UseLiveInterviewRetur
           flushInterviewerBuffer();
           updateOrbState();
         } else if (msg.type === 'error' && typeof msg.message === 'string') {
+          lastServerErrorRef.current = msg.message;
           setErrorMessage(msg.message);
-          if (connectionStatus !== 'connected') {
-            setConnectionStatus('error');
-            setOrbState('error');
-          }
+          setConnectionStatus('error');
+          setOrbState('error');
         } else if (msg.type === 'closed') {
           if (!endedManuallyRef.current && reconnectAttemptsRef.current < 3) {
             reconnectAttemptsRef.current += 1;
@@ -329,18 +331,30 @@ export function useLiveInterview(config: InterviewConfig): UseLiveInterviewRetur
           } else if (!endedManuallyRef.current) {
             setConnectionStatus('error');
             setOrbState('error');
-            setErrorMessage('Voice connection closed unexpectedly. You can resume or end the interview to view feedback.');
+            setErrorMessage(
+              lastServerErrorRef.current ||
+                'Voice connection closed unexpectedly. You can resume or end the interview to view feedback.'
+            );
           }
         }
       };
 
       ws.onerror = () => {
-        if (!endedManuallyRef.current) {
+        if (!endedManuallyRef.current && !lastServerErrorRef.current) {
           setErrorMessage('Connection interrupted. Attempting to reconnect...');
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
+        const fatalCodes = [4401, 4500, 4503];
+        if (fatalCodes.includes(event.code)) {
+          setConnectionStatus('error');
+          setOrbState('error');
+          if (event.reason && !lastServerErrorRef.current) {
+            setErrorMessage(`Connection closed (${event.code}): ${event.reason}`);
+          }
+          return;
+        }
         if (!endedManuallyRef.current && reconnectAttemptsRef.current < 3) {
           reconnectAttemptsRef.current += 1;
           const delay = Math.min(4000, 1200 * reconnectAttemptsRef.current);
@@ -349,10 +363,17 @@ export function useLiveInterview(config: InterviewConfig): UseLiveInterviewRetur
           reconnectTimerRef.current = window.setTimeout(() => {
             void startSession(activeVoiceRef.current, true);
           }, delay);
+        } else if (!endedManuallyRef.current) {
+          setConnectionStatus('error');
+          setOrbState('error');
+          setErrorMessage(
+            lastServerErrorRef.current ||
+              `Could not establish WebSocket voice connection (code ${event.code}). Verify the app is deployed as a Web Service with GEMINI_API_KEY configured.`
+          );
         }
       };
     },
-    [connectionStatus, flushCandidateBuffer, flushInterviewerBuffer, teardownSocketAndMedia, updateOrbState]
+    [flushCandidateBuffer, flushInterviewerBuffer, teardownSocketAndMedia, updateOrbState]
   );
 
   // Elapsed interview timer
