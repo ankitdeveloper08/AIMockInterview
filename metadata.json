@@ -1,0 +1,6 @@
+{
+  "name": "Cadence — AI Mock Interview Studio",
+  "description": "Real-time voice AI mock interview platform powered by Gemini Live API with resume parsing, adaptive questioning, live transcription, detailed feedback dashboards, and interview history.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

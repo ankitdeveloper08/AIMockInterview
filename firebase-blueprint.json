@@ -1,0 +1,189 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Private profile and preferences for an authenticated candidate.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the profile owner."
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 120,
+          "description": "Candidate display name."
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 200,
+          "description": "Candidate verified email address (private)."
+        },
+        "preferredVoice": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "Selected Gemini Live voice ID."
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "description": "Preferred UI color theme."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was created."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp when profile was last updated."
+        }
+      },
+      "required": ["ownerId", "displayName", "email", "preferredVoice", "theme", "createdAt", "updatedAt"]
+    },
+    "InterviewSession": {
+      "title": "InterviewSession",
+      "description": "A completed mock interview session including configuration, transcript, scores, and detailed feedback report.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Firebase Auth UID of the candidate."
+        },
+        "role": {
+          "type": "string",
+          "maxLength": 100,
+          "description": "Selected interview role or custom role label."
+        },
+        "experienceLevel": {
+          "type": "string",
+          "enum": ["Fresher", "1–2 years", "3–5 years", "5–8 years", "8+ years"],
+          "description": "Candidate experience level."
+        },
+        "interviewType": {
+          "type": "string",
+          "enum": ["Technical Interview", "HR Interview", "Managerial Interview", "Scenario-Based Interview", "Mixed Interview"],
+          "description": "Format of the interview."
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Medium", "Hard"],
+          "description": "Difficulty setting."
+        },
+        "plannedDurationMin": {
+          "type": "integer",
+          "description": "Planned interview duration in minutes (5, 15, 30, or 60)."
+        },
+        "actualDurationSec": {
+          "type": "integer",
+          "description": "Actual interview duration in seconds."
+        },
+        "voiceName": {
+          "type": "string",
+          "maxLength": 80,
+          "description": "AI voice ID used during the interview."
+        },
+        "questionCount": {
+          "type": "integer",
+          "description": "Number of questions asked during the interview."
+        },
+        "topics": {
+          "type": "array",
+          "description": "Selected technical/interview focus topics (max 30)."
+        },
+        "resumeSummary": {
+          "type": "string",
+          "maxLength": 1500,
+          "description": "Optional summary extracted from uploaded resume."
+        },
+        "overallScore": {
+          "type": "integer",
+          "description": "Overall interview score (0 to 100)."
+        },
+        "technicalScore": {
+          "type": "integer",
+          "description": "Technical knowledge score (0 to 100)."
+        },
+        "communicationScore": {
+          "type": "integer",
+          "description": "Communication clarity score (0 to 100)."
+        },
+        "accuracyScore": {
+          "type": "integer",
+          "description": "Answer accuracy score (0 to 100)."
+        },
+        "confidenceScore": {
+          "type": "integer",
+          "description": "Evidence-based confidence indicator score (0 to 100)."
+        },
+        "readiness": {
+          "type": "string",
+          "enum": ["Ready", "Nearly Ready", "Needs Practice", "Foundational"],
+          "description": "Overall readiness assessment label."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["completed"],
+          "description": "Terminal status of saved interview report."
+        },
+        "feedback": {
+          "type": "object",
+          "description": "Detailed structured performance feedback including strengths, weaknesses, question reviews, and learning plan."
+        },
+        "transcript": {
+          "type": "array",
+          "description": "Bounded list of conversation turns (max 150 items)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp."
+        }
+      },
+      "required": [
+        "ownerId",
+        "role",
+        "experienceLevel",
+        "interviewType",
+        "difficulty",
+        "plannedDurationMin",
+        "actualDurationSec",
+        "voiceName",
+        "questionCount",
+        "topics",
+        "resumeSummary",
+        "overallScore",
+        "technicalScore",
+        "communicationScore",
+        "accuracyScore",
+        "confidenceScore",
+        "readiness",
+        "status",
+        "feedback",
+        "transcript",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "UserProfile" },
+      "description": "Private user profile and preferences document isolated to its owner."
+    },
+    "/interviews/{interviewId}": {
+      "schema": { "$ref": "InterviewSession" },
+      "description": "Saved mock interview sessions, transcripts, and feedback reports scoped to ownerId."
+    }
+  }
+}

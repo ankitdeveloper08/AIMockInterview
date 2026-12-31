@@ -1,0 +1,163 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Pillar 0: Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Core primitives
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isValidScore(val) {
+      return val is int && val >= 0 && val <= 100;
+    }
+
+    function isValidUserProfile(data) {
+      return data.keys().hasAll([
+          'ownerId', 'displayName', 'email', 'preferredVoice', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'displayName', 'email', 'preferredVoice', 'theme', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.displayName is string && data.displayName.size() <= 120
+        && data.email is string && data.email.size() <= 200
+        && data.preferredVoice is string && data.preferredVoice.size() >= 1 && data.preferredVoice.size() <= 80
+        && (data.theme == 'dark' || data.theme == 'light')
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidTopicsArray(topics) {
+      return topics is list
+        && topics.size() <= 30
+        && (topics.size() == 0 || (topics[0] is string && topics[0].size() <= 100));
+    }
+
+    function isValidTranscriptArray(transcript) {
+      return transcript is list
+        && transcript.size() <= 150
+        && (transcript.size() == 0 || (
+          transcript[0] is map
+          && transcript[0].keys().hasOnly(['id', 'speaker', 'text', 'timestampSec'])
+          && transcript[0].text is string
+          && transcript[0].text.size() <= 2500
+        ));
+    }
+
+    function isValidFeedbackMap(fb) {
+      return fb is map
+        && fb.keys().hasOnly([
+          'overallScore', 'technicalScore', 'communicationScore', 'accuracyScore',
+          'confidenceScore', 'confidenceEvidence', 'readiness', 'readinessSummary',
+          'strengths', 'weaknesses', 'questionReviews', 'improvementAreas', 'recommendedTopics'
+        ])
+        && fb.confidenceEvidence is string && fb.confidenceEvidence.size() <= 1000
+        && fb.readinessSummary is string && fb.readinessSummary.size() <= 1000
+        && fb.strengths is list && fb.strengths.size() <= 15
+        && fb.weaknesses is list && fb.weaknesses.size() <= 15
+        && fb.questionReviews is list && fb.questionReviews.size() <= 40
+        && fb.improvementAreas is list && fb.improvementAreas.size() <= 15
+        && fb.recommendedTopics is list && fb.recommendedTopics.size() <= 20;
+    }
+
+    function isValidInterviewSession(data) {
+      return data.keys().hasAll([
+          'ownerId', 'role', 'experienceLevel', 'interviewType', 'difficulty',
+          'plannedDurationMin', 'actualDurationSec', 'voiceName', 'questionCount',
+          'topics', 'resumeSummary', 'overallScore', 'technicalScore',
+          'communicationScore', 'accuracyScore', 'confidenceScore', 'readiness',
+          'status', 'feedback', 'transcript', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'role', 'experienceLevel', 'interviewType', 'difficulty',
+          'plannedDurationMin', 'actualDurationSec', 'voiceName', 'questionCount',
+          'topics', 'resumeSummary', 'overallScore', 'technicalScore',
+          'communicationScore', 'accuracyScore', 'confidenceScore', 'readiness',
+          'status', 'feedback', 'transcript', 'createdAt', 'updatedAt'
+        ])
+        && data.ownerId is string && isValidId(data.ownerId) && data.ownerId == request.auth.uid
+        && data.role is string && data.role.size() >= 1 && data.role.size() <= 100
+        && (data.experienceLevel in ['Fresher', '1–2 years', '3–5 years', '5–8 years', '8+ years'])
+        && (data.interviewType in ['Technical Interview', 'HR Interview', 'Managerial Interview', 'Scenario-Based Interview', 'Mixed Interview'])
+        && (data.difficulty in ['Easy', 'Medium', 'Hard'])
+        && data.plannedDurationMin is int && data.plannedDurationMin in [5, 15, 30, 60]
+        && data.actualDurationSec is int && data.actualDurationSec >= 0 && data.actualDurationSec <= 7200
+        && data.voiceName is string && data.voiceName.size() >= 1 && data.voiceName.size() <= 80
+        && data.questionCount is int && data.questionCount >= 0 && data.questionCount <= 100
+        && isValidTopicsArray(data.topics)
+        && data.resumeSummary is string && data.resumeSummary.size() <= 1500
+        && isValidScore(data.overallScore)
+        && isValidScore(data.technicalScore)
+        && isValidScore(data.communicationScore)
+        && isValidScore(data.accuracyScore)
+        && isValidScore(data.confidenceScore)
+        && (data.readiness in ['Ready', 'Nearly Ready', 'Needs Practice', 'Foundational'])
+        && data.status == 'completed'
+        && isValidFeedbackMap(data.feedback)
+        && isValidTranscriptArray(data.transcript)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Private user profiles (PII strictly isolated to owner)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwnerUid(userId);
+      allow list: if false;
+      allow create: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerifiedUser()
+        && isValidId(userId)
+        && userId == request.auth.uid
+        && isValidUserProfile(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'preferredVoice', 'theme', 'updatedAt']);
+      allow delete: if false;
+    }
+
+    // Mock interview sessions, transcripts, and reports (immutable once completed)
+    match /interviews/{interviewId} {
+      allow get: if isSignedIn() && isValidId(interviewId) && existing().ownerId == request.auth.uid;
+      allow list: if isSignedIn() && existing().ownerId == request.auth.uid;
+      allow create: if isVerifiedUser()
+        && isValidId(interviewId)
+        && isValidInterviewSession(incoming())
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if false;
+      allow delete: if isVerifiedUser()
+        && isValidId(interviewId)
+        && existing().ownerId == request.auth.uid;
+    }
+  }
+}
