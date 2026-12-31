@@ -36,7 +36,7 @@ const INITIAL_CONFIG: InterviewConfig = {
   resume: null,
 };
 
-function CadenceApp() {
+function AkAiMockInterviewApp() {
   const [activeView, setActiveView] = useState<AppView>('setup');
   const [theme, setTheme] = useState<'dark' | 'light'>(() => {
     try {
@@ -430,7 +430,7 @@ function CadenceApp() {
       {activeView !== 'live' && (
         <footer className="relative z-10 border-t border-slate-200/70 dark:border-slate-800/70 mt-12">
           <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-wrap items-center justify-between gap-4 text-xs text-slate-500 dark:text-slate-400">
-            <span>Cadence — Real-time AI mock interview studio</span>
+            <span>AV_AI_Mock_Interivew — Real-time AI mock interview studio</span>
             <span>All transcripts and scores are private to your account</span>
           </div>
         </footer>
@@ -442,7 +442,7 @@ function CadenceApp() {
 export default function App() {
   return (
     <ErrorBoundary>
-      <CadenceApp />
+      <AkAiMockInterviewApp />
     </ErrorBoundary>
   );
 }

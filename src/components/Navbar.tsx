@@ -51,13 +51,18 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 border-b border-slate-200/80 dark:border-slate-800/80 bg-white/80 dark:bg-[#080C16]/80 backdrop-blur-xl">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-8">
-        {/* Zone 1: Single text wordmark */}
         <button
           type="button"
           onClick={() => onNavigate('setup')}
-          className="text-lg font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
+          className="inline-flex items-center gap-2.5 text-lg font-semibold tracking-tight text-slate-900 dark:text-white whitespace-nowrap shrink-0 cursor-pointer hover:opacity-80 transition-opacity"
         >
-          Cadence
+          <img
+            src="/av-ai-mock-interview-logo.svg"
+            alt=""
+            aria-hidden="true"
+            className="w-9 h-9 shrink-0"
+          />
+          <span>AV_AI_Mock_Interivew</span>
         </button>
 
         {/* Zone 2: Clean single-line navigation links */}

@@ -731,7 +731,7 @@ async function startServer() {
   process.on('SIGINT', shutdown);
 
   server.listen(PORT, '0.0.0.0', () => {
-    console.log(`Cadence server listening on http://localhost:${PORT}`);
+    console.log(`AV_AI_Mock_Interivew server listening on http://localhost:${PORT}`);
   });
 }
 

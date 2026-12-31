@@ -48,7 +48,7 @@ export function LiveInterviewView({
   const [typedText, setTypedText] = useState('');
   const [confirmEnd, setConfirmEnd] = useState(false);
   const startedRef = useRef(false);
-  const transcriptEndRef = useRef<HTMLDivElement | null>(null);
+  const transcriptContainerRef = useRef<HTMLDivElement | null>(null);
 
   const effectiveRole =
     config.role === 'Custom role'
@@ -64,7 +64,10 @@ export function LiveInterviewView({
   }, []);
 
   useEffect(() => {
-    transcriptEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = transcriptContainerRef.current;
+    if (container) {
+      container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+    }
   }, [interview.transcript.length, interview.interimCandidate, interview.interimInterviewer]);
 
   const plannedTotalSec = config.durationMinutes * 60;
@@ -195,12 +198,12 @@ export function LiveInterviewView({
       )}
 
       {/* Main Split Stage: Voice Orb + Live Transcript */}
-      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 py-6 items-stretch min-h-0">
+      <div className="flex-1 grid grid-cols-1 lg:grid-cols-12 gap-6 py-6 items-stretch min-h-0 lg:h-[calc(100vh-15rem)] lg:min-h-[420px] lg:max-h-[620px]">
         {/* Voice Orb Centerpiece */}
         <div
           className={`${
             showTranscript ? 'lg:col-span-7' : 'lg:col-span-12'
-          } glass-panel rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-between relative overflow-hidden min-h-[420px]`}
+          } glass-panel rounded-3xl p-6 sm:p-10 flex flex-col items-center justify-between relative overflow-hidden h-full min-h-[420px]`}
         >
           <div
             className="absolute inset-0 pointer-events-none opacity-60 dark:opacity-70"
@@ -265,7 +268,7 @@ export function LiveInterviewView({
 
         {/* Live Transcript Side Panel */}
         {showTranscript && (
-          <aside className="lg:col-span-5 glass-panel rounded-3xl flex flex-col min-h-[380px] max-h-[600px] lg:max-h-[none] overflow-hidden">
+          <aside className="lg:col-span-5 glass-panel rounded-3xl flex flex-col h-full min-h-[420px] overflow-hidden">
             <div className="px-5 py-4 border-b border-slate-200/80 dark:border-slate-800/80 flex items-center justify-between">
               <h2 className="text-sm font-semibold text-slate-900 dark:text-white">
                 Live Transcript
@@ -280,7 +283,12 @@ export function LiveInterviewView({
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto px-5 py-4 space-y-4">
+            <div
+              ref={transcriptContainerRef}
+              className="flex-1 min-h-0 h-full overflow-y-scroll custom-scrollbar px-5 py-4 pr-3 space-y-4"
+              role="log"
+              aria-live="polite"
+            >
               {interview.transcript.length === 0 &&
                 !interview.interimInterviewer &&
                 !interview.interimCandidate && (
@@ -333,7 +341,6 @@ export function LiveInterviewView({
                 </div>
               )}
 
-              <div ref={transcriptEndRef} />
             </div>
 
             {/* Optional typed response fallback */}

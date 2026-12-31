@@ -1,4 +1,4 @@
-# Cadence — AI Mock Interview Studio
+# AV_AI_Mock_Interivew
 
 A full-stack, real-time voice mock interview platform powered by the **Google Gemini Live API**, **WebSockets**, **Web Audio API**, **React**, **TypeScript**, **Tailwind CSS**, and **Firebase**.
 
