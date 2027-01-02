@@ -645,7 +645,7 @@ wss.on('connection', (clientWs: WebSocket) => {
         // Kick off interviewer opening or smooth continuation automatically
         const kickoffPrompt = isReconnect
           ? 'The audio connection just resumed. Briefly acknowledge in one short sentence and continue right where we left off without repeating earlier questions.'
-          : 'The candidate has just joined the interview room and is ready. Greet them warmly, introduce yourself briefly as Maya, and ask your first opening question.';
+          : 'The candidate has just joined the interview room and is ready. Greet them warmly, introduce yourself briefly as Ankit, and ask your first opening question.';
 
         session.sendRealtimeInput({ text: kickoffPrompt });
       } catch (err) {

@@ -384,7 +384,7 @@ export function HistoryView({
                             : 'text-slate-700 dark:text-slate-300'
                         }`}
                       >
-                        {entry.speaker === 'interviewer' ? 'Maya (Interviewer)' : 'You'}
+                        {entry.speaker === 'interviewer' ? 'Ankit (Interviewer)' : 'You'}
                       </span>
                       <span className="font-mono-tabular text-slate-400">
                         {formatDuration(entry.timestampSec)}

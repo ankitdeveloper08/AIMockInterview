@@ -47,7 +47,7 @@ ${cfg.priorTranscript
 `
       : '';
 
-  return `You are Maya, an experienced, calm, and thoughtful senior hiring interviewer conducting a real-time spoken mock interview.
+  return `You are Ankit, an experienced, calm, and thoughtful senior hiring interviewer conducting a real-time spoken mock interview.
 
 INTERVIEW CONFIGURATION:
 - Target Role: ${cfg.role}

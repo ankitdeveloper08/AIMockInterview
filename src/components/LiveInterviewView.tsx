@@ -214,7 +214,7 @@ export function LiveInterviewView({
           />
 
           <div className="w-full flex items-center justify-between relative z-10 text-xs text-slate-500 dark:text-slate-400">
-            <span>Interviewer: Maya</span>
+            <span>Interviewer: Ankit</span>
             <label className="inline-flex items-center gap-2">
               <Volume2 className="w-3.5 h-3.5" />
               <select
@@ -262,7 +262,7 @@ export function LiveInterviewView({
               ? 'Speak naturally anytime to interrupt, or click the orb.'
               : interview.isMuted
                 ? 'Your microphone is muted. Unmute to answer aloud.'
-                : 'Just speak — Maya detects pauses automatically.'}
+                : 'Just speak — Ankit detects pauses automatically.'}
           </p>
         </div>
 
@@ -293,7 +293,7 @@ export function LiveInterviewView({
                 !interview.interimInterviewer &&
                 !interview.interimCandidate && (
                   <p className="text-sm text-slate-400 dark:text-slate-500 text-center py-12">
-                    Your live conversation will appear here as Maya greets you.
+                    Your live conversation will appear here as Ankit greets you.
                   </p>
                 )}
 
@@ -307,7 +307,7 @@ export function LiveInterviewView({
                           : 'text-slate-700 dark:text-slate-300'
                       }`}
                     >
-                      {entry.speaker === 'interviewer' ? 'Maya (Interviewer)' : 'You'}
+                      {entry.speaker === 'interviewer' ? 'Ankit (Interviewer)' : 'You'}
                     </span>
                     <span className="font-mono-tabular text-slate-400">
                       {formatTime(entry.timestampSec)}
@@ -322,7 +322,7 @@ export function LiveInterviewView({
               {interview.interimInterviewer && (
                 <div className="space-y-1 opacity-85">
                   <span className="text-xs font-medium text-indigo-600 dark:text-indigo-400">
-                    Maya (Speaking...)
+                    Ankit (Speaking...)
                   </span>
                   <p className="text-sm text-slate-700 dark:text-slate-300 leading-relaxed">
                     {interview.interimInterviewer}
